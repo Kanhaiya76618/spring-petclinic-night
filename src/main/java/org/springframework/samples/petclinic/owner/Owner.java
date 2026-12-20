@@ -133,7 +133,7 @@ public class Owner extends Person {
 		name = name.toLowerCase();
 		for (Pet pet : getPets()) {
 			String compName = pet.getName();
-			if (compName != null && compName.equalsIgnoreCase(name)) {
+			if (compName != null && compName.equals(name)) {
 				if (!ignoreNew || !pet.isNew()) {
 					return pet;
 				}
