@@ -13,61 +13,47 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-
 package org.springframework.samples.petclinic.owner;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.BDDMockito.given;
-import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.time.LocalDate;
 
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.condition.DisabledInNativeImage;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
-import org.springframework.test.context.aot.DisabledInAotMode;
-import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
+import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase.Replace;
+import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 /**
  * Checks which request parameters {@link VisitController} applies to the entities.
  */
-@WebMvcTest(VisitController.class)
-@DisabledInNativeImage
-@DisabledInAotMode
+@DataJpaTest
+@AutoConfigureTestDatabase(replace = Replace.NONE)
 class VisitFormBindingTests {
 
 	@Autowired
-	private MockMvc mockMvc;
-
-	@MockBean
 	private OwnerRepository owners;
 
 	@Test
 	void savesSubmittedVisitWithoutChangingOwner() throws Exception {
-		Owner owner = new Owner();
-		owner.setLastName("Franklin");
-		Pet pet = new Pet();
-		owner.addPet(pet);
-		pet.setId(1);
-		given(this.owners.findById(1)).willReturn(owner);
+		MockMvcBuilders.standaloneSetup(new VisitController(this.owners))
+			.build()
+			.perform(post("/owners/1/pets/1/visits/new").param("date", "2024-02-03")
+				.param("description", "Checkup")
+				.param("lastName", "Changed"))
+			.andExpect(status().is3xxRedirection());
 
-		MockHttpServletRequestBuilder request = post("/owners/{ownerId}/pets/{petId}/visits/new", 1, 1);
-		request.param("date", "2024-02-03");
-		request.param("description", "Checkup");
-		request.param("lastName", "Changed");
-		mockMvc.perform(request).andExpect(status().is3xxRedirection());
-
-		verify(this.owners).save(owner);
+		Owner owner = this.owners.findById(1);
 		assertThat(owner.getLastName()).isEqualTo("Franklin");
-		assertThat(pet.getVisits()).hasSize(1);
-		Visit visit = pet.getVisits().iterator().next();
-		assertThat(visit.getDate()).isEqualTo(LocalDate.of(2024, 2, 3));
-		assertThat(visit.getDescription()).isEqualTo("Checkup");
+		assertThat(owner.getPet(1).getVisits()).singleElement().satisfies(visit -> {
+			assertThat(visit.getId()).isNotNull();
+			assertThat(visit.getDate()).isEqualTo(LocalDate.of(2024, 2, 3));
+			assertThat(visit.getDescription()).isEqualTo("Checkup");
+		});
 	}
 
 }
