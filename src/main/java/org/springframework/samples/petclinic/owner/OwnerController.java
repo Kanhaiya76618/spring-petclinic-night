@@ -55,6 +55,8 @@ class OwnerController {
 
 	@InitBinder
 	public void setAllowedFields(WebDataBinder dataBinder) {
+		// only bind simple owner properties; never nested persistent state such as pets
+		dataBinder.setAllowedFields("firstName", "lastName", "address", "city", "telephone");
 		dataBinder.setDisallowedFields("id");
 	}
 
