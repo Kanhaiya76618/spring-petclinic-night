@@ -92,7 +92,8 @@ class PetController {
 	}
 
 	@GetMapping("/pets/new")
-	public String initCreationForm(Owner owner, ModelMap model) {
+	public String initCreationForm(@PathVariable("ownerId") int ownerId, ModelMap model) {
+		Owner owner = findOwner(ownerId);
 		Pet pet = new Pet();
 		owner.addPet(pet);
 		model.put("pet", pet);
